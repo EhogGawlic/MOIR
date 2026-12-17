@@ -1,0 +1,150 @@
+<!DOCTYPE html>
+<html lang="en">
+
+    <head>
+        <meta charset="UTF-8" />
+        <title>Nearby Reviews</title>
+        <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/leaflet@1.9.4/dist/leaflet.min.css" />
+        <link rel="stylesheet" href="./style.css" />
+    </head>
+
+    <body>
+        <div id="map"></div>
+        <div id="right">
+            <h2>Review</h2>
+            <p>Write a review for your current location</p>
+            <textarea id="review" rows="8" placeholder="Write your review here..." maxlength="500"></textarea>
+            <p>Name</p>
+            <input id="ninp" type="text"><br>
+            <p>Name of item</p>
+            <input id="niinp" type="text"><br><br>
+            <button id="writebtn">Write</button>
+        </div>
+
+        <script src="https://cdn.jsdelivr.net/npm/leaflet@1.9.4/dist/leaflet.min.js"></script>
+        <script>
+            const map = L.map("map").setView([37.65, -122.4], 20)
+            const tilePath =
+                "https://server.arcgisonline.com/ArcGIS/rest/services/World_Imagery/MapServer/tile/{z}/{y}/{x}"
+
+            L.tileLayer(tilePath, {
+                attribution: "Tiles &copy; Esri",
+                maxNativeZoom: 19,
+                maxZoom: 25,
+            }).addTo(map)
+            let lat = 37.65
+            let long = -122.4
+            async function centerByIp() {
+                try {
+                    const res = await fetch("https://ipapi.co/json/")
+                    const data = await res.json()
+                    lat = data.latitude
+                    long = data.longitude
+                    if (data.latitude && data.longitude) {
+                        map.setView([data.latitude, data.longitude], 15)
+                        L.circleMarker([data.latitude, data.longitude], {
+                            radius: 8,
+                            fillColor: "#2563eb",
+                            color: "#ffffff",
+                            weight: 2,
+                            fillOpacity: 1,
+                        })
+                            .addTo(map)
+                            .bindPopup("You are (approximately) here")
+                    }
+                } catch (err) {
+                    console.log("IP fallback failed, staying on default view")
+                }
+            }
+            if ("geolocation" in navigator) {
+                navigator.geolocation.getCurrentPosition(
+                    (position) => {
+                        const { latitude, longitude } = position.coords
+                        lat = latitude
+                        long = longitude
+                        map.setView([latitude, longitude], 20)
+                        L.circleMarker([latitude, longitude], {
+                            radius: 8,
+                            fillColor: "#2563eb",
+                            color: "#ffffff",
+                            weight: 2,
+                            fillOpacity: 1,
+                        })
+                            .addTo(map)
+                            .bindPopup("You are here")
+                    },
+                    (err) => {
+                        console.log("Location unavailable, falling back to IP")
+                        centerByIp()
+                    },
+                    { timeout: 5000 },
+                )
+            } else {
+                centerByIp()
+            }
+            function escapeHtml(str) {
+                const map = {
+                    "&": "&amp;",
+                    "<": "&lt;",
+                    ">": "&gt;",
+                    '"': "&quot;",
+                    "'": "&#39;",
+                }
+                return String(str ?? "").replace(
+                    /[&<>"']/g,
+                    (char) => map[char],
+                )
+            }
+
+            async function loadReviews() {
+                const res = await fetch("/api/reviews")
+                const items = await res.json()
+
+                items.forEach((item) => {
+                    if (item.lat && item.lng) {
+                        let formIts = ""
+                        item.reviews.forEach((review) => {
+                            formIts += `
+                                <div class="review">
+                                    <strong>By ${escapeHtml(review.author)}:</strong>
+                                    <p>${escapeHtml(review.content)}</p>
+                                </div>
+                            `
+                        })
+
+                        L.marker([item.lat, item.lng]).addTo(map).bindPopup(`
+                            <strong>${escapeHtml(item.name)}</strong><br>
+                            <h3>Reviews:</h3>
+                            <div>
+                                ${formIts}
+                            </div>
+                        `)
+                    }
+                })
+            }
+            loadReviews()
+            async function writeReview(name, author, contents, latitude, longitude) {
+                const res = await fetch("/api/write", {
+                    method: "POST",
+                    headers: {
+                        'Content-Type': 'application/json',
+                        'Accept': 'application/json'
+                    },
+                    body: JSON.stringify({
+                        name, author, contents, lat: latitude, long: longitude
+                    })
+                })
+                const json = await res.json()
+                return json
+            }
+            document.getElementById("writebtn").addEventListener("click", async (e) => {
+                const name = document.getElementById("niinp").value
+                const author = document.getElementById("ninp").value
+                const contents = document.getElementById("review").value
+                const res = await writeReview(name, author, contents, lat, long)
+                alert(res.message)
+            })
+        </script>
+    </body>
+
+</html>

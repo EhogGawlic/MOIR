@@ -1,0 +1,35 @@
+body {
+    margin: 0;
+}
+#map {
+    width: calc(100vw - 300px);
+    height: 100svh;
+}
+#right{
+    position: absolute;
+    top: 0;
+    right: 0;
+    bottom: 0;
+    width: 260px;
+    padding: 20px;
+    background-color: #dddddd;
+}
+*{
+    font-family:'Segoe UI', Tahoma, Geneva, Verdana, sans-serif;
+}
+#review {
+    width: 100%;
+}
+#writebtn {
+    border-radius: 5px;
+    background-color: #00cc00;
+    aspect-ratio: 5;
+    width: 100%;
+    font-size: 1.5rem;
+    border: 1px solid #777777;
+    cursor: pointer;
+}
+#writebtn:active{
+    background-color: #008800;
+    transform: scale(0.9);
+}
