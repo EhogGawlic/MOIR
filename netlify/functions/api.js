@@ -1,5 +1,6 @@
 import express from "express"
 import serverless from "serverless-http"
+import cors from "cors"
 import { MongoClient } from "mongodb"
 
 const app = express()
