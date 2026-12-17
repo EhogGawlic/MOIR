@@ -3,6 +3,14 @@ import serverless from "serverless-http"
 import { MongoClient } from "mongodb"
 
 const app = express()
+
+app.use(
+    cors({
+        origin: "https://ehoggawlic.github.io",
+        methods: ["GET", "POST", "OPTIONS"],
+        allowedHeaders: ["Content-Type", "Accept"],
+    }),
+)
 app.use(express.json())
 
 const client = new MongoClient(process.env.MONGODB_URI)
